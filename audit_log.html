@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Trail - BugFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Global Audit Log & Activity Trail</h2>
+        <p class="text-muted small mb-0">Chronological history of defect transitions, reassignments, comments, and uploads</p>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Issue Key</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Field</th>
+                        <th>Old Value</th>
+                        <th>New Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs.items %}
+                    <tr>
+                        <td class="small text-muted">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <a href="{{ url_for('issues.issue_detail', issue_id=log.issue_id) }}" class="fw-bold text-decoration-none">
+                                {{ log.issue.issue_key }}
+                            </a>
+                        </td>
+                        <td>
+                            <strong>{{ log.user.full_name if log.user else 'System / Webhook' }}</strong>
+                            {% if log.user %}
+                            <span class="badge bg-light text-muted border ms-1 small">{{ log.user.role }}</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary border border-primary">{{ log.action }}</span></td>
+                        <td class="small text-muted">{{ log.field_name or '-' }}</td>
+                        <td class="small text-muted"><div class="text-truncate" style="max-width: 160px;">{{ log.old_value or '-' }}</div></td>
+                        <td class="small"><div class="text-truncate fw-semibold" style="max-width: 250px;">{{ log.new_value or '-' }}</div></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No activity records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if logs.pages > 1 %}
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Page {{ logs.page }} of {{ logs.pages }}</span>
+        <div class="btn-group btn-group-sm">
+            {% if logs.has_prev %}
+            <a href="{{ url_for('analytics.admin_audit_log', page=logs.prev_num) }}" class="btn btn-outline-secondary">Previous</a>
+            {% endif %}
+            {% if logs.has_next %}
+            <a href="{{ url_for('analytics.admin_audit_log', page=logs.next_num) }}" class="btn btn-outline-secondary">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

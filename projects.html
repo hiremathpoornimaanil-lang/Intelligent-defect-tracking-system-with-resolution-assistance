@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Project Management - BugFlow Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Project Portfolio Management</h2>
+        <p class="text-muted small mb-0">Configure projects, issue prefixes, and team workspaces</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newProjectModal">
+        <i class="bi bi-folder-plus me-1"></i> New Project
+    </button>
+</div>
+
+<div class="row g-4">
+    {% for p in projects %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-primary fs-6">{{ p.key }}</span>
+                    <span class="text-muted small">{{ p.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+                <h5 class="fw-bold mb-2">{{ p.name }}</h5>
+                <p class="text-muted small mb-3">{{ p.description or 'No description provided.' }}</p>
+                <div class="d-flex justify-content-between align-items-center border-top pt-2 small">
+                    <span class="text-muted">{{ p.issues.count() }} defects logged</span>
+                    <a href="{{ url_for('issues.list_issues', project_id=p.id) }}" class="text-decoration-none">View issues &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal: New Project -->
+<div class="modal fade" id="newProjectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-folder-plus me-2"></i>Create New Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('analytics.admin_projects') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Project Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Cloud Microservices" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Project Key Prefix <span class="text-danger">*</span></label>
+                        <input type="text" name="key" class="form-control text-uppercase" placeholder="e.g. CMS" maxlength="8" required>
+                        <span class="text-muted small">Issues will be numbered as CMS-101, CMS-102, etc.</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Overview of the repository and architecture..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Create Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

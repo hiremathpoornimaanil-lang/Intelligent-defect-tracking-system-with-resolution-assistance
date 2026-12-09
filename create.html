@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Report Defect - BugFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="fw-bold mb-0"><i class="bi bi-bug-fill text-danger me-2"></i>Report Software Defect</h4>
+                    <span class="text-muted small">Record issue classification, severity, priority, and module attribution</span>
+                </div>
+                <!-- AI Assistant Trigger Button -->
+                <button type="button" id="ai-triage-btn" class="btn btn-outline-primary btn-sm fw-bold shadow-sm" onclick="triggerAiAutoTriage()">
+                    <i class="bi bi-stars me-1 text-warning"></i> AI Auto-Fill & Triage
+                </button>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- Dynamic AI Feedback & Duplicate Warning Banners -->
+                <div id="ai-feedback-banner" class="d-none"></div>
+                <div id="ai-duplicate-warning" class="d-none"></div>
+
+                <form method="POST" action="{{ url_for('issues.create_issue') }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="project_id" class="form-label fw-semibold">Target Project <span class="text-danger">*</span></label>
+                            <select class="form-select" id="project_id" name="project_id" required>
+                                {% for p in projects %}
+                                <option value="{{ p.id }}">{{ p.name }} ({{ p.key }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="issue_type" class="form-label fw-semibold">Issue Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="issue_type" name="issue_type" required>
+                                <option value="Bug" selected>Bug (Defect)</option>
+                                <option value="Feature">Feature (New Requirement)</option>
+                                <option value="Task">Task (Work Item)</option>
+                                <option value="Improvement">Improvement / Refactoring</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold">Issue Summary / Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" placeholder="e.g. NullPointerException when token refresh triggers with expired signature" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold">Description, Steps to Reproduce & Stack Trace <span class="text-danger">*</span></label>
+                        <textarea class="form-control font-monospace" id="description" name="description" rows="5" placeholder="Include observed behavior, expected behavior, stack trace, and browser/system environment..." required></textarea>
+                    </div>
+
+                    <!-- Milestone 2 Fields: Severity, Priority, Affected Module -->
+                    <div class="row g-3 mb-3 bg-light p-3 rounded border">
+                        <div class="col-12">
+                            <span class="fw-bold text-secondary text-uppercase small"><i class="bi bi-tags me-1"></i>Milestone 2 Classification & Module Settings</span>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="severity" class="form-label fw-semibold">Severity Dropdown</label>
+                            <select class="form-select" id="severity" name="severity">
+                                <option value="Critical">Critical (System crash, data corruption)</option>
+                                <option value="High">High (Major function broken)</option>
+                                <option value="Medium" selected>Medium (Standard defect)</option>
+                                <option value="Low">Low (Cosmetic, minor typo)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="priority" class="form-label fw-semibold">Priority Dropdown</label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="Urgent">Urgent (Immediate fix required)</option>
+                                <option value="High">High (Next sprint release)</option>
+                                <option value="Medium" selected>Medium (Normal queue)</option>
+                                <option value="Low">Low (Trivial backlog item)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="affected_module" class="form-label fw-semibold">Affected Module</label>
+                            <select class="form-select" id="affected_module" name="affected_module">
+                                {% for m in modules %}
+                                <option value="{{ m }}" {{ 'selected' if m == 'General' }}>{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Assignment & Sprint Allocation -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="assignee_id" class="form-label fw-semibold">Assign Developer (Optional)</label>
+                            <select class="form-select" id="assignee_id" name="assignee_id">
+                                <option value="">-- Leave Unassigned --</option>
+                                {% for dev in developers %}
+                                <option value="{{ dev.id }}">{{ dev.full_name }} ({{ dev.role }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="sprint_id" class="form-label fw-semibold">Assign to Sprint (Optional)</label>
+                            <select class="form-select" id="sprint_id" name="sprint_id">
+                                <option value="">-- No Sprint (Backlog) --</option>
+                                {% for sp in sprints %}
+                                <option value="{{ sp.id }}">{{ sp.name }} ({{ sp.status }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('issues.list_issues') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> Submit Defect
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

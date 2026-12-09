@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}AI Defect Intelligence Assistant - BugFlow{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-robot text-warning me-2"></i>AI Defect Intelligence Assistant</h2>
+        <p class="text-muted small mb-0">Autonomous bug triage, duplicate detection, root cause diagnosis, and automated QA test case generation</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Input Workspace -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3">
+                <span class="fw-bold"><i class="bi bi-keyboard me-2 text-primary"></i>Inspect Defect Payload</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Project Scope</label>
+                    <select id="wb_project" class="form-select">
+                        {% for p in projects %}
+                        <option value="{{ p.id }}">{{ p.name }} ({{ p.key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Bug Title / Incident Summary</label>
+                    <input type="text" id="wb_title" class="form-control" placeholder="e.g. SQLite database locked error when 50 concurrent transactions submit">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Stack Trace or Reproduction Steps</label>
+                    <textarea id="wb_desc" class="form-control font-monospace" rows="8" placeholder="Paste stack trace or error log here...
+e.g. sqlite3.OperationalError: database is locked
+File '/models.py', line 145, in commit()"></textarea>
+                </div>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary fw-bold py-2" onclick="runWorkbenchAnalysis()">
+                        <i class="bi bi-cpu-fill me-1"></i> Run AI Diagnosis & Triage
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="loadSampleTrace()">
+                        <i class="bi bi-magic me-1"></i> Load Sample Crash Trace
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Output Panel -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-speedometer me-2 text-success"></i>Diagnostic Results & Recommendations</span>
+                <span id="ai_status_badge" class="badge bg-secondary">Awaiting Input</span>
+            </div>
+            <div class="card-body p-4" id="wb_results">
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-stars fs-1 text-warning d-block mb-2"></i>
+                    Enter an error trace or bug summary and click <strong>"Run AI Diagnosis & Triage"</strong> to produce root cause analysis, fix strategies, and QA test procedures.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function loadSampleTrace() {
+    document.getElementById('wb_title').value = "IntegrityError: UNIQUE constraint failed: users.email";
+    document.getElementById('wb_desc').value = `Traceback (most recent call last):
+  File "app.py", line 88, in register
+    db.session.commit()
+sqlite3.IntegrityError: UNIQUE constraint failed: users.email
+[SQL: INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)]`;
+}
+
+function runWorkbenchAnalysis() {
+    const title = document.getElementById('wb_title').value;
+    const desc = document.getElementById('wb_desc').value;
+    const projId = document.getElementById('wb_project').value;
+
+    if (!title) {
+        alert('Please enter a title or error summary.');
+        return;
+    }
+
+    const badge = document.getElementById('ai_status_badge');
+    badge.className = 'badge bg-warning text-dark';
+    badge.innerText = 'Analyzing...';
+
+    fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title: title,
+            description: desc,
+            project_id: projId ? parseInt(projId) : null
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        badge.className = 'badge bg-success';
+        badge.innerText = 'Analysis Complete';
+
+        const t = data.triage;
+        let outHtml = `
+            <div class="row g-2 mb-3">
+                <div class="col-3 text-center">
+                    <div class="bg-light p-2 rounded border">
+                        <span class="text-muted small d-block">Module</span>
+                        <strong class="text-primary">${t.predicted_module}</strong>
+                    </div>
+                </div>
+                <div class="col-3 text-center">
+                    <div class="bg-light p-2 rounded border">
+                        <span class="text-muted small d-block">Severity</span>
+                        <strong class="text-danger">${t.predicted_severity}</strong>
+                    </div>
+                </div>
+                <div class="col-3 text-center">
+                    <div class="bg-light p-2 rounded border">
+                        <span class="text-muted small d-block">Priority</span>
+                        <strong class="text-warning-emphasis">${t.predicted_priority}</strong>
+                    </div>
+                </div>
+                <div class="col-3 text-center">
+                    <div class="bg-light p-2 rounded border">
+                        <span class="text-muted small d-block">Issue Type</span>
+                        <strong class="text-dark">${t.predicted_type}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-danger border-danger-subtle mb-3">
+                <h6 class="fw-bold mb-1"><i class="bi bi-shield-x me-1"></i> Root Cause Diagnosis: ${t.root_cause_analysis.cause}</h6>
+                <p class="small mb-2">${t.root_cause_analysis.details}</p>
+                <div class="small fw-semibold text-dark"><strong>Recommended Fix:</strong> ${t.root_cause_analysis.recommended_fix}</div>
+            </div>
+
+            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-clipboard-check me-1 text-primary"></i> Generated QA Test Scenarios:</h6>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered small">
+                    <thead class="table-light"><tr><th>Scenario Type</th><th>Procedure</th><th>Expected Outcome</th></tr></thead>
+                    <tbody>
+        `;
+
+        t.suggested_test_cases.forEach(tc => {
+            outHtml += `<tr><td class="fw-bold text-primary">${tc.type}</td><td>${tc.description}</td><td class="text-success">${tc.expected}</td></tr>`;
+        });
+
+        outHtml += `</tbody></table></div>`;
+
+        if (data.potential_duplicates && data.potential_duplicates.length > 0) {
+            outHtml += `<h6 class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-copy me-1"></i> Similar Existing Issues in Project:</h6><ul class="list-group small">`;
+            data.potential_duplicates.forEach(d => {
+                outHtml += `<li class="list-group-item d-flex justify-content-between align-items-center"><span><a href="/issues/${d.id}" target="_blank" class="fw-bold">${d.issue_key}</a>: ${d.title}</span><span class="badge bg-warning text-dark">${d.similarity_pct}% match</span></li>`;
+            });
+            outHtml += `</ul>`;
+        }
+
+        document.getElementById('wb_results').innerHTML = outHtml;
+    })
+    .catch(err => {
+        badge.className = 'badge bg-danger';
+        badge.innerText = 'Failed';
+        alert('AI Assistant analysis failed: ' + err);
+    });
+}
+</script>
+{% endblock %}

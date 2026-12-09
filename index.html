@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Project Analytics & Metrics - BugFlow{% endblock %}
+
+{% block extra_head %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Project Analytics & Defect Intelligence</h2>
+        <p class="text-muted small mb-0">Comprehensive defect metrics, severity distributions, and team velocity</p>
+    </div>
+    <div>
+        <form method="GET" action="{{ url_for('analytics.project_analytics') }}" class="d-flex gap-2">
+            <select name="project_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Projects</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}" {{ 'selected' if selected_project_id == p.id }}>{{ p.name }} ({{ p.key }})</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+<!-- Highlight KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 text-center">
+            <span class="text-muted small fw-semibold text-uppercase">Total Issues Tracked</span>
+            <h2 class="fw-bold text-primary mt-1 mb-0">{{ total_issues }}</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 text-center">
+            <span class="text-muted small fw-semibold text-uppercase">Resolution Rate</span>
+            <h2 class="fw-bold text-success mt-1 mb-0">{{ resolution_rate }}%</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 text-center">
+            <span class="text-muted small fw-semibold text-uppercase">Critical Defects</span>
+            <h2 class="fw-bold text-danger mt-1 mb-0">{{ severity_counts.get('Critical', 0) }}</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3 text-center">
+            <span class="text-muted small fw-semibold text-uppercase">Urgent Priority</span>
+            <h2 class="fw-bold text-warning-emphasis mt-1 mb-0">{{ priority_counts.get('Urgent', 0) }}</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts Grid -->
+<div class="row g-4 mb-4">
+    <!-- Chart 1: Status Distribution -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3">
+                <span class="fw-bold"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Defect Status Distribution</span>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="height: 300px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Severity Breakdown -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3">
+                <span class="fw-bold"><i class="bi bi-bar-chart-fill me-2 text-danger"></i>Defect Severity Breakdown</span>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="height: 300px;">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Chart 3: Affected Modules -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3">
+                <span class="fw-bold"><i class="bi bi-diagram-3-fill me-2 text-info"></i>Defects by Affected Module</span>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="height: 300px;">
+                <canvas id="moduleChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 4: Priority Distribution -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header py-3">
+                <span class="fw-bold"><i class="bi bi-flag-fill me-2 text-warning"></i>Defects by Priority Level</span>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="height: 300px;">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Developer Workload Table -->
+<div class="card shadow-sm">
+    <div class="card-header py-3">
+        <span class="fw-bold"><i class="bi bi-people-fill me-2 text-success"></i>Developer Workload & Allocation</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Developer</th>
+                        <th>Total Assigned</th>
+                        <th>In Progress</th>
+                        <th>Resolved / Completed</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in workload %}
+                    <tr>
+                        <td class="fw-bold">{{ w.name }}</td>
+                        <td>{{ w.total }}</td>
+                        <td><span class="badge bg-warning text-dark">{{ w.in_progress }}</span></td>
+                        <td><span class="badge bg-success">{{ w.resolved }}</span></td>
+                        <td>
+                            {% if w.in_progress > 2 %}
+                                <span class="badge bg-danger">Heavy Load</span>
+                            {% elif w.in_progress > 0 %}
+                                <span class="badge bg-info text-dark">Active</span>
+                            {% else %}
+                                <span class="badge bg-light text-muted border">Available</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">No developer workload data available.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Status Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Open', 'In Progress', 'Ready for Testing', 'Resolved', 'Closed'],
+            datasets: [{
+                data: [
+                    {{ status_counts.get('Open', 0) }},
+                    {{ status_counts.get('In Progress', 0) }},
+                    {{ status_counts.get('Ready for Testing', 0) }},
+                    {{ status_counts.get('Resolved', 0) }},
+                    {{ status_counts.get('Closed', 0) }}
+                ],
+                backgroundColor: ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#64748b']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    // 2. Severity Chart
+    const sevCtx = document.getElementById('severityChart').getContext('2d');
+    new Chart(sevCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Critical', 'High', 'Medium', 'Low'],
+            datasets: [{
+                label: 'Defect Count',
+                data: [
+                    {{ severity_counts.get('Critical', 0) }},
+                    {{ severity_counts.get('High', 0) }},
+                    {{ severity_counts.get('Medium', 0) }},
+                    {{ severity_counts.get('Low', 0) }}
+                ],
+                backgroundColor: ['#ef4444', '#f97316', '#eab308', '#10b981']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    // 3. Module Chart
+    const modCtx = document.getElementById('moduleChart').getContext('2d');
+    new Chart(modCtx, {
+        type: 'polarArea',
+        data: {
+            labels: {{ module_counts.keys()|list|tojson }},
+            datasets: [{
+                data: {{ module_counts.values()|list|tojson }},
+                backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#64748b']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    // 4. Priority Chart
+    const prioCtx = document.getElementById('priorityChart').getContext('2d');
+    new Chart(prioCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Urgent', 'High', 'Medium', 'Low'],
+            datasets: [{
+                label: 'Priority Count',
+                data: [
+                    {{ priority_counts.get('Urgent', 0) }},
+                    {{ priority_counts.get('High', 0) }},
+                    {{ priority_counts.get('Medium', 0) }},
+                    {{ priority_counts.get('Low', 0) }}
+                ],
+                backgroundColor: ['#dc2626', '#f97316', '#eab308', '#94a3b8']
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+});
+</script>
+{% endblock %}

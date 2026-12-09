@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ issue.issue_key }} - BugFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h4 class="fw-bold mb-0">Edit Defect: <span class="text-primary">{{ issue.issue_key }}</span></h4>
+                <a href="{{ url_for('issues.issue_detail', issue_id=issue.id) }}" class="btn btn-sm btn-outline-secondary">Back to Detail</a>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('issues.edit_issue', issue_id=issue.id) }}">
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold">Title</label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ issue.title }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control font-monospace" id="description" name="description" rows="5" required>{{ issue.description }}</textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="issue_type" class="form-label fw-semibold">Issue Type</label>
+                            <select class="form-select" id="issue_type" name="issue_type">
+                                <option value="Bug" {{ 'selected' if issue.issue_type == 'Bug' }}>Bug</option>
+                                <option value="Feature" {{ 'selected' if issue.issue_type == 'Feature' }}>Feature</option>
+                                <option value="Task" {{ 'selected' if issue.issue_type == 'Task' }}>Task</option>
+                                <option value="Improvement" {{ 'selected' if issue.issue_type == 'Improvement' }}>Improvement</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="affected_module" class="form-label fw-semibold">Affected Module</label>
+                            <select class="form-select" id="affected_module" name="affected_module">
+                                {% for m in modules %}
+                                <option value="{{ m }}" {{ 'selected' if issue.affected_module == m }}>{{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="severity" class="form-label fw-semibold">Severity</label>
+                            <select class="form-select" id="severity" name="severity">
+                                <option value="Critical" {{ 'selected' if issue.severity == 'Critical' }}>Critical</option>
+                                <option value="High" {{ 'selected' if issue.severity == 'High' }}>High</option>
+                                <option value="Medium" {{ 'selected' if issue.severity == 'Medium' }}>Medium</option>
+                                <option value="Low" {{ 'selected' if issue.severity == 'Low' }}>Low</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="priority" class="form-label fw-semibold">Priority</label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="Urgent" {{ 'selected' if issue.priority == 'Urgent' }}>Urgent</option>
+                                <option value="High" {{ 'selected' if issue.priority == 'High' }}>High</option>
+                                <option value="Medium" {{ 'selected' if issue.priority == 'Medium' }}>Medium</option>
+                                <option value="Low" {{ 'selected' if issue.priority == 'Low' }}>Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('issues.issue_detail', issue_id=issue.id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
